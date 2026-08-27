@@ -1,5 +1,5 @@
 {
-  "$schema": "../../profile.schema.json",
+  "$schema": "../profile.schema.json",
   "schema_version": 2,
   "name": "coder-ai-desktop-app-amd-gpu",
   "description": "Tauri desktop-app workspace with AMD GPU-accelerated Wayland and native debugging.",

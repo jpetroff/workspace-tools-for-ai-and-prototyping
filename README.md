@@ -93,22 +93,6 @@ See [Capabilities and roadmap](CAPABILITIES.md) for the exact current feature
 set, researched user needs, and intentionally deferred extensions. Template
 authors can start with the [assembler reference](template/README.md).
 
-## Prototype-first boundary
-
-AI-assisted building makes functional prototypes faster; it does not turn them
-into production systems. Before release, an engineer should review the code,
-dependencies, authentication, data handling, accessibility, error states,
-tests, deployment configuration, and operational ownership.
-
-Research with non-expert programmers and UX professionals reports real gains in
-iteration alongside difficulty debugging, integrating, and judging generated
-code. This project reduces environment friction while keeping verification and
-handoff visible:
-
-- [Non-Expert Programmers in the Generative AI Future](https://www.feldmanmolly.com/chiwork2024-author-version.pdf)
-- [Vibe Coding for UX Design](https://arxiv.org/abs/2509.10652)
-- [Figma's 2025 AI report](https://www.figma.com/reports/ai-2025/)
-
 ## License
 
 MIT. See [LICENSE](LICENSE).

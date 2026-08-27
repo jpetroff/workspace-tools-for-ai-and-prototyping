@@ -134,7 +134,7 @@ or pinned Registry modules such as Claude Code or Codex. A production design
 must choose authentication, model access, network policy, telemetry, and safe
 defaults rather than embedding personal API keys.
 
-Alternatively install via Linuxbrew a tool of your choice after creating a workspace, i.e. `brew install codex`. 
+Alternatively install via Linuxbrew a tool of your choice after creating a workspace, i.e. `brew install codex`.
 
 ### Guided presets and prebuilt workspaces
 
