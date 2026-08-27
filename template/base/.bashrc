@@ -49,6 +49,7 @@ fi
 workspace_function_list=""
 while read -r workspace_declare workspace_flag workspace_function; do
     [ -n "$workspace_function" ] || continue
+    [[ "$workspace_function" != _* ]] || continue
     if [ -n "$workspace_function_list" ]; then
         workspace_function_list+="${COLOR_GREY}, ${COLOR_END}"
     fi

@@ -454,7 +454,8 @@ esac
             workspace_config = home / ".config/workspace"
             workspace_config.mkdir(parents=True)
             (home / ".config/bash_config").write_text(
-                "workspace-example() { :; }\n", encoding="utf-8"
+                "workspace-example() { :; }\n_hidden-helper() { :; }\n",
+                encoding="utf-8",
             )
             (workspace_config / "scripts").write_text(
                 "workspace-script\n", encoding="utf-8"
@@ -481,6 +482,7 @@ esac
             self.assertIn("workspace-script", result.stdout)
             self.assertIn("Available functions:", result.stdout)
             self.assertIn("workspace-example", result.stdout)
+            self.assertNotIn("_hidden-helper", result.stdout)
 
     def test_init_runs_once_then_is_renamed(self) -> None:
         script = TEMPLATE_ROOT / "base/workspace-init"
