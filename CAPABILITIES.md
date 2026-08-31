@@ -34,13 +34,13 @@ for Git providers. See [Coder external auth](https://coder.com/docs/admin/extern
 persists `/home`, so source files, caches, and settings survive workspace stops.
 Creating a different workspace provides a clean project boundary.
 
-Each image comes with [Linuxbrew](https://docs.brew.sh/Homebrew-on-Linux) package manager preinstalled. From there you can install anything safely after the workspace is created and keep it installed. Workspaces are personalized extensions of personal development environment, not a production build. They are not meant to be ‘immutable’. They evolve with the user, tools and functionality can be added at any point on demand just like you would on your own device. 
+Each image comes with [Linuxbrew](https://docs.brew.sh/Homebrew-on-Linux) package manager preinstalled. From there you can install anything safely after the workspace is created and keep it installed. Workspaces are personalized extensions of personal development environment, not a production build. They are not meant to be ‘immutable’. They evolve with the user, tools and functionality can be added at any point on demand just like you would on your own device.
 
 ```sh
 > brew install …
 ```
 
-This should get you pretty much anything you need ;) 
+This should get you pretty much anything you need ;)
 
 ### Known preview URL
 
@@ -56,7 +56,7 @@ headed browser work and Linux desktop applications. Desktop services run as the
 unprivileged `coder` user, bind to workspace loopback, and are exposed through
 an owner-only Coder app.
 
-Desktop starts automatically on workspace launch, logs and status shown within Coder interface. 
+Desktop starts automatically on workspace launch, logs and status shown within Coder interface.
 
 ```sh
 > workspace-desktop -h

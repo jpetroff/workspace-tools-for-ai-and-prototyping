@@ -1,0 +1,13 @@
+[mcp_servers.context7]
+enabled = false
+command = "bunx"
+args = ["-y", "@upstash/context7-mcp", "--api-key", "YOUR_KEY_HERE"]
+
+# Use with local script that connects your desktop Figma to this workspace
+[mcp_servers.figma]
+enabled = false
+url = "http://127.0.0.1:3845/mcp"
+
+[mcp_servers.chromium]
+command="bunx"
+args=["-y", "chrome-devtools-mcp@1.6.0", "--browser-url=http://127.0.0.1:9222"]
