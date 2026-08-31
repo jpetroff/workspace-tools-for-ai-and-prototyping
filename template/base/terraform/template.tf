@@ -79,14 +79,14 @@ data "coder_parameter" "gpu_render_device" {
 }
 
 locals {
-  username         = data.coder_workspace_owner.me.name
-  image            = var.workspace_image != "" ? var.workspace_image : local.workspace_profile.image
-  repository_url   = trimspace(data.coder_parameter.repository_url.value)
-  project_dir      = try(module.git-clone[0].repo_dir, "/home/coder/project")
-  render_device    = local.workspace_profile.gpu_enabled ? data.coder_parameter.gpu_render_device[0].value : ""
-  render_gid       = local.workspace_profile.gpu_enabled ? data.coder_parameter.gpu_render_gid[0].value : 1
-  desktop_runtime  = "/home/coder/.local/run/workspace-desktop"
-  desktop_state    = "/home/coder/.local/state/workspace-desktop"
+  username        = data.coder_workspace_owner.me.name
+  image           = var.workspace_image != "" ? var.workspace_image : local.workspace_profile.image
+  repository_url  = trimspace(data.coder_parameter.repository_url.value)
+  project_dir     = try(module.git-clone[0].repo_dir, "/home/coder/project")
+  render_device   = local.workspace_profile.gpu_enabled ? data.coder_parameter.gpu_render_device[0].value : ""
+  render_gid      = local.workspace_profile.gpu_enabled ? data.coder_parameter.gpu_render_gid[0].value : 1
+  desktop_runtime = "/home/coder/.local/run/workspace-desktop"
+  desktop_state   = "/home/coder/.local/state/workspace-desktop"
   desktop_env_base = merge({
     XDG_CONFIG_HOME = "/home/coder/.config"
     XDG_DATA_HOME   = "/home/coder/.local/share"

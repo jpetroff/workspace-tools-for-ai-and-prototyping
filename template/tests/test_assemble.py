@@ -39,7 +39,7 @@ class ProfileTests(unittest.TestCase):
                 workspace_assemble.load_profile(path)
 
     def test_all_profiles_and_selected_folders_validate(self) -> None:
-        paths = sorted((TEMPLATE_ROOT / "profiles").rglob("*.json"))
+        paths = sorted((TEMPLATE_ROOT / "profiles").glob("*.json"))
         self.assertEqual(len(paths), 5)
         for path in paths:
             with self.subTest(profile=path.name):
@@ -113,7 +113,7 @@ class GenerationTests(unittest.TestCase):
     def test_every_profile_generates_and_preserves_order(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             temporary_root = Path(temporary)
-            for profile_path in sorted((TEMPLATE_ROOT / "profiles").rglob("*.json")):
+            for profile_path in sorted((TEMPLATE_ROOT / "profiles").glob("*.json")):
                 with self.subTest(profile=profile_path.name):
                     profile = workspace_assemble.load_profile(profile_path)
                     output = temporary_root / profile["name"]
@@ -146,7 +146,7 @@ class GenerationTests(unittest.TestCase):
                     self.assertIn("--directory ./terraform", readme)
 
     def test_generation_is_deterministic_and_lock_hashes_assembler(self) -> None:
-        profile_path = TEMPLATE_ROOT / "profiles/advanced/web-prototype-amd-gpu.json"
+        profile_path = TEMPLATE_ROOT / "profiles/web-prototype-amd-gpu.json"
         profile = workspace_assemble.load_profile(profile_path)
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -161,7 +161,7 @@ class GenerationTests(unittest.TestCase):
             self.assertEqual(lock["root_features"], profile["features"]["root"])
 
     def test_dockerfile_contains_literal_cached_feature_layers(self) -> None:
-        profile_path = TEMPLATE_ROOT / "profiles/advanced/web-prototype-amd-gpu.json"
+        profile_path = TEMPLATE_ROOT / "profiles/web-prototype-amd-gpu.json"
         profile = workspace_assemble.load_profile(profile_path)
         features = workspace_assemble.feature_paths(TEMPLATE_ROOT, profile)
         template = (TEMPLATE_ROOT / "base/Dockerfile").read_text(encoding="utf-8")
@@ -179,7 +179,7 @@ class GenerationTests(unittest.TestCase):
         self.assertNotIn("packages.txt", dockerfile)
 
     def test_shell_and_init_fragments_are_concatenated_in_feature_order(self) -> None:
-        profile_path = TEMPLATE_ROOT / "profiles/advanced/web-prototype-amd-gpu.json"
+        profile_path = TEMPLATE_ROOT / "profiles/web-prototype-amd-gpu.json"
         profile = workspace_assemble.load_profile(profile_path)
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(temporary) / "output"
@@ -320,7 +320,7 @@ esac
         self.assertIn('venv_name="${1:-.venv}"', uvsh)
         self.assertIn('venv_name="${venv_name%?}"', uvsh)
 
-        for profile_path in sorted((TEMPLATE_ROOT / "profiles").rglob("*.json")):
+        for profile_path in sorted((TEMPLATE_ROOT / "profiles").glob("*.json")):
             profile = workspace_assemble.load_profile(profile_path)
             userspace = profile["features"]["userspace"]
             self.assertLess(userspace.index("linuxbrew"), userspace.index("bun"))
@@ -520,7 +520,7 @@ esac
             TEMPLATE_ROOT / "base/terraform/modules.tf"
         ).read_text(encoding="utf-8")
         self.assertIn('module "git-clone"', modules)
-        self.assertIn('version  = "2.0.2"', modules)
+        self.assertRegex(modules, r'version\s+= "2\.0\.2"')
         self.assertIn('folder   = local.project_dir', modules)
 
     def test_preview_values_are_generated_only_for_web_profiles(self) -> None:
@@ -545,7 +545,7 @@ esac
         self.assertNotIn("WORKSPACE_PREVIEW_PORT", workspace_assemble.render_profile_env(base))
 
     def test_gpu_gid_is_requested_in_coder_instead_of_profile_defaults(self) -> None:
-        profile_path = TEMPLATE_ROOT / "profiles/advanced/web-prototype-amd-gpu.json"
+        profile_path = TEMPLATE_ROOT / "profiles/web-prototype-amd-gpu.json"
         profile = workspace_assemble.load_profile(profile_path)
         self.assertEqual(profile["display"]["gpu"], {"render_device": "/dev/dri/renderD128"})
         profile_tf = workspace_assemble.render_profile_tf(profile)

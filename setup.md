@@ -61,8 +61,8 @@ and [port-forwarding guide](https://coder.com/docs/user-guides/workspace-access/
 | `template/profiles/base.json` | CLI, services, code review | Ordinary Docker host |
 | `template/profiles/web-prototype.json` | Web prototypes and browser testing | Ordinary Docker host |
 | `template/profiles/desktop-app.json` | Tauri desktop prototypes | Ordinary Docker host |
-| `template/profiles/advanced/web-prototype-amd-gpu.json` | GPU browser desktop | AMD DRM render node |
-| `template/profiles/advanced/desktop-app-amd-gpu.json` | GPU Tauri desktop | AMD DRM render node |
+| `template/profiles/web-prototype-amd-gpu.json` | GPU browser desktop | AMD DRM render node |
+| `template/profiles/desktop-app-amd-gpu.json` | GPU Tauri desktop | AMD DRM render node |
 
 The software-rendered profiles are the public defaults. Start with Web
 Prototype for PM and designer workflows.

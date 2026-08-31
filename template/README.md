@@ -13,8 +13,9 @@ The public defaults are:
 - `profiles/web-prototype.json` — live preview, Playwright and X11 desktop;
 - `profiles/desktop-app.json` — Tauri and software-rendered Wayland.
 
-AMD render-node variants are under `profiles/advanced/`. They require the host
-render-node GID when a workspace is created.
+AMD render-node variants are `profiles/web-prototype-amd-gpu.json` and
+`profiles/desktop-app-amd-gpu.json`. They require the host render-node GID when a
+workspace is created.
 
 ## Validate and generate
 

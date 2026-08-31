@@ -9,9 +9,9 @@ module "code-server" {
 }
 
 module "git-clone" {
-  count    = data.coder_workspace.me.start_count == 1 && local.repository_url != "" ? 1 : 0
-  source   = "registry.coder.com/coder/git-clone/coder"
-  version  = "2.0.2"
+  count   = data.coder_workspace.me.start_count == 1 && local.repository_url != "" ? 1 : 0
+  source  = "registry.coder.com/coder/git-clone/coder"
+  version = "2.0.2"
 
   agent_id = coder_agent.main.id
   url      = local.repository_url
