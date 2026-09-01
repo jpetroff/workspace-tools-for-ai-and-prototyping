@@ -35,7 +35,7 @@ ROOT_KEYS = {
     "native_debug",
     "shm_size_mb",
 }
-NAME_RE = re.compile(r"^[a-z][a-z0-9-]*$")
+NAME_RE = re.compile(r"^[.a-z][a-z0-9-]*$")
 IMAGE_RE = re.compile(r"^[A-Za-z0-9._/:@-]+$")
 SCREEN_RE = re.compile(r"^[1-9][0-9]*x[1-9][0-9]*$")
 DEVICE_RE = re.compile(r"^/dev/dri/renderD[0-9]+$")

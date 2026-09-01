@@ -53,6 +53,7 @@ data "coder_parameter" "gpu_render_gid" {
   form_type    = "input"
   mutable      = false
   order        = 10
+  default      = 992
 
   validation {
     min   = 1
