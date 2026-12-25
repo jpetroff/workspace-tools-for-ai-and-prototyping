@@ -15,7 +15,7 @@ module "git-clone" {
 
   agent_id = coder_agent.main.id
   url      = local.repository_url
-  base_dir = "/home/coder/projects"
+  base_dir = "/home/coder"
 }
 
 module "jetbrains" {

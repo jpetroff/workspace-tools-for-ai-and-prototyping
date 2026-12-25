@@ -11,9 +11,7 @@ mkdir -p \
     "$HOME/.local/bin" \
     "$HOME/.local/run/workspace-desktop" \
     "$HOME/.local/share" \
-    "$HOME/.local/state/workspace-desktop" \
-    "$HOME/project" \
-    "$HOME/projects"
+    "$HOME/.local/state/workspace-desktop"
 chmod 0700 "$HOME/.local/run/workspace-desktop"
 
 if [[ -f "$INIT" ]]; then
