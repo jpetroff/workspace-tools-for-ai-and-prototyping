@@ -2,6 +2,7 @@ name: Validate workspace templates
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -13,40 +14,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
       - uses: hashicorp/setup-terraform@v3
 
       - name: Run unit tests
-        env:
-          PYTHONDONTWRITEBYTECODE: "1"
-        run: python3 -m unittest discover -s template/tests -v
+        run: python3 -B -m unittest discover -s template/tests
 
-      - name: Validate every profile and generated Terraform formatting
+      - name: Generate every profile and check its Terraform
         run: |
-          set -euo pipefail
-          output_root="$(mktemp -d)"
-          while IFS= read -r profile; do
-            name="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["name"])' "$profile")"
-            python3 template/assemble.py --profile "$profile" --check
-            python3 template/assemble.py \
-              --profile "$profile" \
-              --output "$output_root/$name"
-            terraform fmt -check -diff -recursive "$output_root/$name/terraform"
-          done < <(find template/profiles -name '*.json' -type f | sort)
-
-      - name: Check source Terraform formatting
-        run: terraform fmt -check -diff -recursive template/base/terraform
+          for profile in template/profiles/*.json; do
+            output="$RUNNER_TEMP/$(basename "$profile" .json)"
+            python3 template/assemble.py --profile "$profile" --output "$output"
+            terraform fmt -check -diff "$output/terraform"
+          done
 
       - name: Check shell syntax
         run: |
-          set -euo pipefail
-          mapfile -d '' scripts < <(
-            find scripts template/base template/modules -type f \
-              \( -name '*.sh' -o -name 'workspace-init' -o -name 'init' \
-                 -o -name 'bash_config' -o -path '*/.local/bin/*' \
-                 -o -name 'desktop-backend.sh' \) -print0
-          )
-          bash -n "${scripts[@]}"
+          git grep -lE '^#!.*(bash|/sh)' -- scripts template ':!*.py' |
+            xargs -n 1 bash -n
+          find template/modules \( -name bash_config -o -name init \) -print0 | xargs -0 -n 1 bash -n

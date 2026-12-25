@@ -198,8 +198,8 @@ start a server or infer a framework. Profiles without the object have no named
 Preview app.
 
 GPU profiles store only the render-node path. The owning numeric group varies
-by Docker host, so generated Terraform asks for it as a required immutable
-Coder parameter instead of accepting a profile default.
+by Docker host, so generated Terraform asks for it as an immutable Coder
+parameter. It is prefilled with `992`; check it against the host.
 
 The optional `repository_url` is a workspace parameter implemented in the base
 Terraform rather than profile JSON. This keeps repository identity outside the

@@ -323,9 +323,9 @@ stat -c '%g' /dev/dri/renderD128
 ```
 
 Advanced profiles default to the common render-node path
-`/dev/dri/renderD128`, but they do not assume a group ID. Coder prompts for the
-numeric **GPU render group GID** when the workspace is created. Enter the value
-reported by the host.
+`/dev/dri/renderD128`. Coder prompts for the numeric **GPU render group GID** when
+the workspace is created, prefilled with `992`. Replace it if the host reports a
+different value.
 
 The template maps only the selected render node and supplemental group. It does
 not run the workspace as privileged or expose `/dev/dri/card0`.

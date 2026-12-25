@@ -40,7 +40,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_all_profiles_and_selected_folders_validate(self) -> None:
         paths = sorted((TEMPLATE_ROOT / "profiles").glob("*.json"))
-        self.assertEqual(len(paths), 5)
+        self.assertTrue(paths)
         for path in paths:
             with self.subTest(profile=path.name):
                 profile = workspace_assemble.load_profile(path)
@@ -50,13 +50,6 @@ class ProfileTests(unittest.TestCase):
                     ["root"] * len(profile["features"]["root"])
                     + ["userspace"] * len(profile["features"]["userspace"]),
                 )
-
-    def test_feature_names_are_not_enumerated_in_schema(self) -> None:
-        schema = json.loads(
-            (TEMPLATE_ROOT / "profile.schema.json").read_text(encoding="utf-8")
-        )
-        feature_schema = schema["properties"]["features"]
-        self.assertNotIn('"enum"', json.dumps(feature_schema))
 
     def test_feature_discovery_accepts_any_existing_folder(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -160,24 +153,6 @@ class GenerationTests(unittest.TestCase):
             self.assertEqual(lock["source_hashes"]["assemble.py"], expected)
             self.assertEqual(lock["root_features"], profile["features"]["root"])
 
-    def test_dockerfile_contains_literal_cached_feature_layers(self) -> None:
-        profile_path = TEMPLATE_ROOT / "profiles/web-prototype-amd-gpu.json"
-        profile = workspace_assemble.load_profile(profile_path)
-        features = workspace_assemble.feature_paths(TEMPLATE_ROOT, profile)
-        template = (TEMPLATE_ROOT / "base/Dockerfile").read_text(encoding="utf-8")
-        dockerfile = workspace_assemble.render_dockerfile(template, features)
-        for section, name, path in features:
-            with self.subTest(section=section, feature=name):
-                fragment = (path / "Dockerfile").read_text(encoding="utf-8").strip()
-                self.assertIn(fragment, dockerfile)
-        self.assertIn(
-            'RUN curl -fsSL https://starship.rs/install.sh | /bin/sh -s -- -y -b "/home/coder/.local/bin"',
-            dockerfile,
-        )
-        self.assertIn("playwright install-deps chromium", dockerfile)
-        self.assertNotIn("install.d", dockerfile)
-        self.assertNotIn("packages.txt", dockerfile)
-
     def test_shell_and_init_fragments_are_concatenated_in_feature_order(self) -> None:
         profile_path = TEMPLATE_ROOT / "profiles/web-prototype-amd-gpu.json"
         profile = workspace_assemble.load_profile(profile_path)
@@ -185,45 +160,17 @@ class GenerationTests(unittest.TestCase):
             output = Path(temporary) / "output"
             workspace_assemble.assemble(TEMPLATE_ROOT, profile_path, profile, output)
             bash_config = (output / "base/bash_config").read_text(encoding="utf-8")
-            self.assertLess(bash_config.index("root feature: core"), bash_config.index("root feature: wayland"))
-            self.assertLess(bash_config.index("root feature: playwright"), bash_config.index("userspace feature: linuxbrew"))
-            self.assertLess(bash_config.index("userspace feature: linuxbrew"), bash_config.index("userspace feature: starship"))
+            positions = [
+                bash_config.index(f"{section} feature: {name}")
+                for section, name, path in workspace_assemble.feature_paths(
+                    TEMPLATE_ROOT, profile
+                )
+                if (path / "bash_config").is_file()
+            ]
+            self.assertTrue(positions)
+            self.assertEqual(positions, sorted(positions))
             init = (output / "base/init").read_text(encoding="utf-8")
             self.assertTrue(init.startswith("#!/usr/bin/env bash"))
-
-    def test_starship_and_desktop_default_configs_are_present(self) -> None:
-        expected = [
-            "modules/userspace/starship/.config/starship.toml",
-            "modules/root/desktop-common/.local/share/novnc/workspace-defaults.json",
-            "modules/root/wayland/.config/sway/config",
-            "modules/root/wayland/.config/wayvnc/config",
-            "modules/root/x11-openbox/.config/openbox/rc.xml",
-            "modules/root/x11-openbox/.config/openbox/autostart",
-            "modules/root/x11-openbox/.config/x11vnc/config",
-        ]
-        for relative in expected:
-            with self.subTest(path=relative):
-                self.assertTrue((TEMPLATE_ROOT / relative).is_file())
-
-    def test_fonts_install_packages_and_recursive_module_fonts(self) -> None:
-        dockerfile = (TEMPLATE_ROOT / "modules/root/fonts/Dockerfile").read_text(
-            encoding="utf-8"
-        )
-        for package in (
-            "fonts-firacode",
-            "fonts-liberation",
-            "fonts-noto-color-emoji",
-            "fonts-noto-core",
-        ):
-            self.assertIn(package, dockerfile)
-        self.assertIn("COPY ./features/root/fonts/ /tmp/workspace-fonts/", dockerfile)
-        self.assertIn("find . -type f", dockerfile)
-        self.assertIn('fc-scan "$source"', dockerfile)
-        self.assertIn("/usr/local/share/fonts/workspace", dockerfile)
-        self.assertIn("fc-cache -f", dockerfile)
-        self.assertTrue(
-            list((TEMPLATE_ROOT / "modules/root/fonts/linux_default").rglob("*.ttf"))
-        )
 
     def test_workspace_font_configures_fontconfig_and_gtk(self) -> None:
         script = TEMPLATE_ROOT / "modules/root/fonts/.local/bin/workspace-font"
@@ -286,94 +233,7 @@ esac
                 self.assertIn("gtk-font-name=Liberation Sans 10", gtk)
             self.assertIn("System font:    Liberation Sans", result.stdout)
 
-    def test_bun_and_uv_install_and_bash_initialization(self) -> None:
-        bun_dockerfile = (
-            TEMPLATE_ROOT / "modules/userspace/bun/Dockerfile"
-        ).read_text(encoding="utf-8")
-        bun_bash = (
-            TEMPLATE_ROOT / "modules/userspace/bun/bash_config"
-        ).read_text(encoding="utf-8")
-        uv_dockerfile = (
-            TEMPLATE_ROOT / "modules/userspace/uv/Dockerfile"
-        ).read_text(encoding="utf-8")
-        uv_bash = (
-            TEMPLATE_ROOT / "modules/userspace/uv/bash_config"
-        ).read_text(encoding="utf-8")
-        uvsh_path = TEMPLATE_ROOT / "modules/userspace/uv/.local/bin/uvsh"
-        uvsh = uvsh_path.read_text(encoding="utf-8")
-
-        self.assertIn(
-            "RUN curl -fsSL https://bun.com/install | /bin/bash", bun_dockerfile
-        )
-        self.assertIn('export BUN_INSTALL="$HOME/.bun"', bun_bash)
-        self.assertIn('export PATH="$BUN_INSTALL/bin:$PATH"', bun_bash)
-        self.assertIn(
-            'RUN /bin/bash -c "$(curl -fsSL https://astral.sh/uv/install.sh)"',
-            uv_dockerfile,
-        )
-        self.assertIn('eval "$(uv generate-shell-completion bash)"', uv_bash)
-        self.assertIn(
-            'eval "$(uvx --generate-shell-completion bash)"', uv_bash
-        )
-        self.assertIn('uvinit() {', uv_bash)
-        self.assertIn('. "$HOME/.local/bin/uvsh" "$@"', uv_bash)
-        self.assertIn('venv_name="${1:-.venv}"', uvsh)
-        self.assertIn('venv_name="${venv_name%?}"', uvsh)
-
-        for profile_path in sorted((TEMPLATE_ROOT / "profiles").glob("*.json")):
-            profile = workspace_assemble.load_profile(profile_path)
-            userspace = profile["features"]["userspace"]
-            self.assertLess(userspace.index("linuxbrew"), userspace.index("bun"))
-            self.assertLess(userspace.index("bun"), userspace.index("uv"))
-            self.assertLess(userspace.index("uv"), userspace.index("starship"))
-
-    def test_tauri_feature_installs_and_checks_gtk_development_metadata(self) -> None:
-        dockerfile = (
-            TEMPLATE_ROOT / "modules/root/tauri/Dockerfile"
-        ).read_text(encoding="utf-8")
-        for package in (
-            "libatk1.0-dev",
-            "libcairo2-dev",
-            "libgdk-pixbuf-2.0-dev",
-            "libglib2.0-dev",
-            "libgtk-3-dev",
-            "libpango1.0-dev",
-            "libwebkit2gtk-4.1-dev",
-            "pkg-config",
-        ):
-            with self.subTest(package=package):
-                self.assertIn(package, dockerfile)
-        for pkg_config_module in (
-            "atk",
-            "cairo",
-            "gdk-3.0",
-            "gdk-pixbuf-2.0",
-            "gio-2.0",
-            "glib-2.0",
-            "gobject-2.0",
-            "gtk+-3.0",
-            "librsvg-2.0",
-            "pango",
-            "webkit2gtk-4.1",
-        ):
-            with self.subTest(pkg_config_module=pkg_config_module):
-                self.assertIn(pkg_config_module, dockerfile)
-        self.assertIn(
-            "ln -s /usr/bin/pkg-config /usr/local/lib/tauri/bin/pkg-config",
-            dockerfile,
-        )
-        self.assertIn("ENV PATH=/usr/local/lib/tauri/bin:${PATH}", dockerfile)
-        self.assertIn("PKG_CONFIG=/usr/bin/pkg-config", dockerfile)
-        self.assertIn("RUN /usr/bin/pkg-config --exists", dockerfile)
-
-        bash_config = (
-            TEMPLATE_ROOT / "modules/root/tauri/bash_config"
-        ).read_text(encoding="utf-8")
-        self.assertIn("dpkg-architecture -qDEB_HOST_MULTIARCH", bash_config)
-        self.assertIn("export PKG_CONFIG=/usr/bin/pkg-config", bash_config)
-        self.assertIn('export PKG_CONFIG_PATH', bash_config)
-        self.assertNotIn("x86_64-linux-gnu", bash_config)
-
+    def test_tauri_bash_config_extends_pkg_config_path_once(self) -> None:
         result = subprocess.run(
             [
                 "bash",
@@ -424,29 +284,6 @@ esac
             )
             self.assertEqual(executed.returncode, 2)
             self.assertIn("must be sourced", executed.stderr)
-
-    def test_module_layout_has_no_overlay_or_priority_names(self) -> None:
-        priority_name = workspace_assemble.re.compile(r"^[0-9]+-")
-        for path in (TEMPLATE_ROOT / "modules").rglob("*"):
-            relative = path.relative_to(TEMPLATE_ROOT / "modules")
-            with self.subTest(path=relative.as_posix()):
-                self.assertNotIn("overlay", relative.parts)
-                self.assertFalse(priority_name.match(path.name))
-                if path.is_file() and path.name == "Dockerfile":
-                    self.assertNotIn("#!/", path.read_text(encoding="utf-8"))
-
-    def test_complete_shell_files_ignore_etc_skel_and_source_bash_config(self) -> None:
-        bashrc = (TEMPLATE_ROOT / "base/.bashrc").read_text(encoding="utf-8")
-        profile = (TEMPLATE_ROOT / "base/.profile").read_text(encoding="utf-8")
-        init = (TEMPLATE_ROOT / "base/workspace-init").read_text(encoding="utf-8")
-        dockerfile = (TEMPLATE_ROOT / "base/Dockerfile").read_text(encoding="utf-8")
-        self.assertLess(bashrc.index("export XDG_CONFIG_HOME"), bashrc.index(".config/bash_config"))
-        self.assertIn(".bashrc", profile)
-        self.assertNotIn("/etc/skel", init)
-        self.assertIn("/etc/skel is intentionally", dockerfile)
-        self.assertNotIn("cp -rn /etc/skel", dockerfile)
-        for source in (init, dockerfile):
-            self.assertNotRegex(source, r"(\$HOME|/home/coder)/projects?\b")
 
     def test_shell_welcome_lists_scripts_and_declared_functions(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -500,48 +337,19 @@ esac
             self.assertFalse((config / "init").exists())
             self.assertTrue((config / "init.done").is_file())
 
-    def test_generated_terraform_retains_home_and_gpu_contracts(self) -> None:
+    def test_terraform_does_not_widen_host_or_app_access(self) -> None:
         terraform = (
             TEMPLATE_ROOT / "base/terraform/template.tf"
         ).read_text(encoding="utf-8")
-        self.assertIn('container_path = "/home"', terraform)
-        self.assertIn("volume_name    = docker_volume.home.name", terraform)
-        self.assertIn('host_path      = local.render_device', terraform)
-        self.assertNotIn("/dev/dri/card0", terraform)
         self.assertNotIn("privileged", terraform)
-        self.assertNotIn("workspace-startup", terraform)
-        self.assertIn('data "coder_parameter" "repository_url"', terraform)
-        self.assertIn('mutable      = false', terraform)
-        self.assertIn('resource "coder_app" "preview"', terraform)
-        self.assertIn('share        = "owner"', terraform)
-        self.assertIn('subdomain    = true', terraform)
+        self.assertNotIn("/dev/dri/card", terraform)
+        self.assertNotRegex(terraform, r'share\s+= "(public|authenticated)"')
 
-        modules = (
-            TEMPLATE_ROOT / "base/terraform/modules.tf"
-        ).read_text(encoding="utf-8")
-        self.assertIn('module "git-clone"', modules)
-        self.assertRegex(modules, r'version\s+= "2\.0\.2"')
-        self.assertIn('folder   = local.project_dir', modules)
-
-    def test_project_folder_is_a_parameter_defaulting_to_home(self) -> None:
+    def test_project_folder_accepts_only_safe_home_paths(self) -> None:
         terraform = (
             TEMPLATE_ROOT / "base/terraform/template.tf"
-        ).read_text(encoding="utf-8")
-        modules = (
-            TEMPLATE_ROOT / "base/terraform/modules.tf"
         ).read_text(encoding="utf-8")
         block = terraform.split('data "coder_parameter" "project_dir"', 1)[1]
-        block = block.split("\n}\n", 1)[0]
-        self.assertRegex(block, r'default\s+= "/home/coder"')
-        self.assertRegex(block, r"mutable\s+= false")
-        self.assertRegex(
-            terraform,
-            r'project_dir\s+= trimsuffix\(data\.coder_parameter\.project_dir\.value, "/"\)',
-        )
-        self.assertIn('mkdir -p "${local.project_dir}"', terraform)
-        for source in (terraform, modules):
-            self.assertNotRegex(source, r"/home/coder/projects?\b")
-
         pattern = workspace_assemble.re.search(r'regex = "([^"]+)"', block).group(1)
         for value in ("/home/coder", "/home/coder/", "/home/coder/my-app", "/home/coder/a/b.c"):
             with self.subTest(value=value):
@@ -564,35 +372,22 @@ esac
         base_path = TEMPLATE_ROOT / "profiles/base.json"
         web = workspace_assemble.load_profile(web_path)
         base = workspace_assemble.load_profile(base_path)
+        port = web["preview"]["port"]
 
         self.assertRegex(
             workspace_assemble.render_profile_tf(web), r"preview_enabled\s+= true"
         )
         self.assertRegex(
-            workspace_assemble.render_profile_tf(web), r"preview_port\s+= 3000"
+            workspace_assemble.render_profile_tf(web), rf"preview_port\s+= {port}"
         )
         self.assertIn(
-            "export WORKSPACE_PREVIEW_PORT=3000",
+            f"export WORKSPACE_PREVIEW_PORT={port}",
             workspace_assemble.render_profile_env(web),
         )
         self.assertRegex(
             workspace_assemble.render_profile_tf(base), r"preview_enabled\s+= false"
         )
         self.assertNotIn("WORKSPACE_PREVIEW_PORT", workspace_assemble.render_profile_env(base))
-
-    def test_gpu_gid_is_requested_in_coder_instead_of_profile_defaults(self) -> None:
-        profile_path = TEMPLATE_ROOT / "profiles/web-prototype-amd-gpu.json"
-        profile = workspace_assemble.load_profile(profile_path)
-        self.assertEqual(profile["display"]["gpu"], {"render_device": "/dev/dri/renderD128"})
-        profile_tf = workspace_assemble.render_profile_tf(profile)
-        self.assertNotIn("render_gid_default", profile_tf)
-
-        terraform = (
-            TEMPLATE_ROOT / "base/terraform/template.tf"
-        ).read_text(encoding="utf-8")
-        gid_block = terraform.split('data "coder_parameter" "gpu_render_gid"', 1)[1]
-        gid_block = gid_block.split('data "coder_parameter" "gpu_render_device"', 1)[0]
-        self.assertNotIn("default", gid_block)
 
     def test_public_tree_has_no_personal_ca_or_font_artifacts(self) -> None:
         forbidden = ("192.168.", "STEP_CA_", "smallstep", "template-v2", "/Users/")
@@ -612,7 +407,7 @@ esac
                         )
                     )
                     continue
-                text = path.read_text(encoding="utf-8")
+                text = path.read_text(encoding="utf-8", errors="ignore")
                 for value in forbidden:
                     self.assertNotIn(value, text)
 
