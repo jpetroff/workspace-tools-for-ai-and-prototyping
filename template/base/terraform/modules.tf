@@ -15,7 +15,11 @@ module "git-clone" {
 
   agent_id = coder_agent.main.id
   url      = local.repository_url
-  base_dir = "/home/coder"
+
+  # A custom project folder becomes the clone itself. The home directory is never
+  # empty, so by default the repository gets its own folder inside it.
+  base_dir    = local.project_dir == "/home/coder" ? "/home/coder" : dirname(local.project_dir)
+  folder_name = local.project_dir == "/home/coder" ? "" : basename(local.project_dir)
 }
 
 module "jetbrains" {

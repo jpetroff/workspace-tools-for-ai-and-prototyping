@@ -19,7 +19,8 @@ I’m not affiliated with [Coder](https://coder.com). It is just an incredibly d
 ## The experience
 
 1. Create a **Web Prototype**, **Desktop App**, or **Base** workspace.
-2. Optionally paste a Git repository URL. Leave it blank to start fresh.
+2. Optionally paste a Git repository URL and choose a project folder. Leave the
+   URL blank to start fresh; the folder defaults to `/home/coder`.
 3. Open the browser IDE and work with your preferred AI coding assistant.
 4. Ask the project to run on `$WORKSPACE_PREVIEW_PORT`, port `3000` by default.
 5. Open **Preview** or **Workspace Desktop** from the Coder dashboard.

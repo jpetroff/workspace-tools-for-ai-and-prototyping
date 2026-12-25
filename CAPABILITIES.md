@@ -21,16 +21,22 @@ broader range of Docker hosts.
 ### Optional repository cloning
 
 The workspace creation form accepts an optional Git repository URL. Coder's
-official Git-clone module clones it into `~/projects`; a blank workspace opens
-`~/project`. The template deliberately does not guess an install command or run
-repository code automatically.
+official Git-clone module clones it into its own folder under `/home/coder`. The
+template deliberately does not guess an install command or run repository code
+automatically.
+
+### Custom project folder
+
+The form also accepts a **Project folder**, `/home/coder` by default. The IDE
+opens this folder. When a custom folder is combined with a repository URL, the
+repository is cloned directly into it.
 
 Coder supplies each user with an SSH key and supports external authentication
 for Git providers. See [Coder external auth](https://coder.com/docs/admin/external-auth).
 
 ### Browser IDE and persistent files
 
-`code-server` opens the selected project in a browser. A named Docker volume
+`code-server` opens the project folder in a browser. A named Docker volume
 persists `/home`, so source files, caches, and settings survive workspace stops.
 Creating a different workspace provides a clean project boundary.
 

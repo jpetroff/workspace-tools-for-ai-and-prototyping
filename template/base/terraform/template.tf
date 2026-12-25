@@ -36,12 +36,28 @@ data "coder_workspace_owner" "me" {}
 data "coder_parameter" "repository_url" {
   name         = "repository_url"
   display_name = "Git repository"
-  description  = "Optional Git URL to clone when this workspace is first created. Leave blank to start with an empty project."
+  description  = "Optional Git URL to clone when this workspace is first created. Leave blank to start without a repository."
   type         = "string"
   form_type    = "input"
   mutable      = false
   order        = 1
   default      = ""
+}
+
+data "coder_parameter" "project_dir" {
+  name         = "project_dir"
+  display_name = "Project folder"
+  description  = "Folder opened by the IDE, created if missing. A Git repository is cloned directly into a custom folder; with the default it is cloned into its own folder under /home/coder."
+  type         = "string"
+  form_type    = "input"
+  mutable      = false
+  order        = 2
+  default      = "/home/coder"
+
+  validation {
+    regex = "^/home/coder(/[A-Za-z0-9_][A-Za-z0-9._-]*)*/?$"
+    error = "Use /home/coder or a non-hidden folder below it, such as /home/coder/my-app, without spaces."
+  }
 }
 
 data "coder_parameter" "gpu_render_gid" {
@@ -83,7 +99,7 @@ locals {
   username        = data.coder_workspace_owner.me.name
   image           = var.workspace_image != "" ? var.workspace_image : local.workspace_profile.image
   repository_url  = trimspace(data.coder_parameter.repository_url.value)
-  project_dir     = try(module.git-clone[0].repo_dir, "/home/coder/project")
+  project_dir     = trimsuffix(data.coder_parameter.project_dir.value, "/")
   render_device   = local.workspace_profile.gpu_enabled ? data.coder_parameter.gpu_render_device[0].value : ""
   render_gid      = local.workspace_profile.gpu_enabled ? data.coder_parameter.gpu_render_gid[0].value : 1
   desktop_runtime = "/home/coder/.local/run/workspace-desktop"
@@ -137,6 +153,7 @@ resource "coder_agent" "main" {
   startup_script = <<-EOT
     set -e
     "$HOME/.local/bin/workspace-init"
+    mkdir -p "${local.project_dir}"
   EOT
 
   env = merge(local.desktop_env, {

@@ -146,14 +146,24 @@ coder create prototype-smoke-test \
 ```
 
 Leave **Git repository** blank for the empty-project path. For a clone test,
-enter an HTTPS or SSH Git URL when creating a new workspace. The parameter is
+enter an HTTPS or SSH Git URL when creating a new workspace. Set **Project
+folder** to open something other than `/home/coder`. Both parameters are
 immutable so changing projects means creating another isolated workspace.
 
 ## Repository cloning and Git authentication
 
-The pinned official Git-clone module copies a supplied repository into
-`/home/coder/projects`. code-server opens that clone. With no URL, code-server
-opens `/home/coder/project`.
+code-server and JetBrains open the **Project folder** parameter, `/home/coder`
+by default. The pinned official Git-clone module places a supplied repository
+according to the same parameter:
+
+| Project folder       | Repository `.../app.git` is cloned to | IDE opens            |
+| -------------------- | ------------------------------------- | -------------------- |
+| `/home/coder`        | `/home/coder/app`                     | `/home/coder`        |
+| `/home/coder/my-app` | `/home/coder/my-app`                  | `/home/coder/my-app` |
+
+A custom folder must be a non-hidden path below `/home/coder`, which is on the
+persistent volume, and cannot contain spaces. It is created if missing. A folder
+that already contains files is left untouched and the clone is skipped.
 
 The template does not install dependencies or execute repository code. After
 cloning, follow the repository's own README or let the AI assistant inspect its
@@ -255,10 +265,9 @@ The Playwright feature installs Python and Chromium's Debian system libraries,
 but intentionally omits a global Playwright package and browser binary. Each
 repository must own matching versions.
 
-Example Python setup:
+Example Python setup, run from the repository folder:
 
 ```bash
-cd ~/project
 python3 -m venv .venv
 source .venv/bin/activate
 pip install playwright
@@ -400,6 +409,7 @@ terraform fmt -check -recursive generated/web-prototype/terraform
 Release acceptance requires live Base and Web Prototype workspaces. Verify:
 
 - repository URL blank and repository URL supplied;
+- default and custom project folder;
 - browser IDE opens the intended directory;
 - `/home` persists across stop/start;
 - Preview reaches a server on port 3000 and remains owner-only;

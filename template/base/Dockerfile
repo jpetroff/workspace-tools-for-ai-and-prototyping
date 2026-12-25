@@ -32,9 +32,7 @@ RUN useradd --uid 1000 --user-group --create-home --shell /bin/bash coder && \
         /home/coder/.local/bin \
         /home/coder/.local/lib/workspace \
         /home/coder/.local/share \
-        /home/coder/.local/state \
-        /home/coder/project \
-        /home/coder/projects && \
+        /home/coder/.local/state && \
     install -d -m 0700 -o coder -g coder \
         /home/coder/.local/run \
         /home/coder/.local/run/workspace-desktop

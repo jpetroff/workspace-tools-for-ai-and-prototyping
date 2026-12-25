@@ -445,8 +445,8 @@ esac
         self.assertNotIn("/etc/skel", init)
         self.assertIn("/etc/skel is intentionally", dockerfile)
         self.assertNotIn("cp -rn /etc/skel", dockerfile)
-        self.assertIn('"$HOME/project"', init)
-        self.assertIn('"$HOME/projects"', init)
+        for source in (init, dockerfile):
+            self.assertNotRegex(source, r"(\$HOME|/home/coder)/projects?\b")
 
     def test_shell_welcome_lists_scripts_and_declared_functions(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -522,6 +522,42 @@ esac
         self.assertIn('module "git-clone"', modules)
         self.assertRegex(modules, r'version\s+= "2\.0\.2"')
         self.assertIn('folder   = local.project_dir', modules)
+
+    def test_project_folder_is_a_parameter_defaulting_to_home(self) -> None:
+        terraform = (
+            TEMPLATE_ROOT / "base/terraform/template.tf"
+        ).read_text(encoding="utf-8")
+        modules = (
+            TEMPLATE_ROOT / "base/terraform/modules.tf"
+        ).read_text(encoding="utf-8")
+        block = terraform.split('data "coder_parameter" "project_dir"', 1)[1]
+        block = block.split("\n}\n", 1)[0]
+        self.assertRegex(block, r'default\s+= "/home/coder"')
+        self.assertRegex(block, r"mutable\s+= false")
+        self.assertRegex(
+            terraform,
+            r'project_dir\s+= trimsuffix\(data\.coder_parameter\.project_dir\.value, "/"\)',
+        )
+        self.assertIn('mkdir -p "${local.project_dir}"', terraform)
+        for source in (terraform, modules):
+            self.assertNotRegex(source, r"/home/coder/projects?\b")
+
+        pattern = workspace_assemble.re.search(r'regex = "([^"]+)"', block).group(1)
+        for value in ("/home/coder", "/home/coder/", "/home/coder/my-app", "/home/coder/a/b.c"):
+            with self.subTest(value=value):
+                self.assertRegex(value, pattern)
+        for value in (
+            "",
+            "~/my-app",
+            "/home/coderx",
+            "/opt/app",
+            "/home/coder/../x",
+            "/home/coder/.config",
+            "/home/coder/a b",
+            "/home/coder/$(id)",
+        ):
+            with self.subTest(value=value):
+                self.assertNotRegex(value, pattern)
 
     def test_preview_values_are_generated_only_for_web_profiles(self) -> None:
         web_path = TEMPLATE_ROOT / "profiles/web-prototype.json"

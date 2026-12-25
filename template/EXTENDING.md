@@ -206,6 +206,10 @@ Terraform rather than profile JSON. This keeps repository identity outside the
 reusable image profile. The official Git-clone module is pinned in
 `base/terraform/modules.tf`.
 
+`project_dir` is a workspace parameter in the same file, defaulting to
+`/home/coder`. Use `local.project_dir` in Terraform modules that need the folder
+to open; it is created at workspace start.
+
 ## Output safety and reproducibility
 
 Generation takes place in a temporary sibling directory. An existing output is
